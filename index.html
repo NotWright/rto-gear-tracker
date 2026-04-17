@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Gear Inventory Tracker</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f0f4f8;color:#1a202c;min-height:100vh}
+  .app{display:flex;flex-direction:column;min-height:100vh}
+  /* NAV */
+  nav{background:#1F4E79;color:#fff;padding:0 24px;display:flex;align-items:center;gap:0;box-shadow:0 2px 8px rgba(0,0,0,.3);position:sticky;top:0;z-index:100}
+  .nav-brand{font-size:1.15rem;font-weight:700;padding:16px 24px 16px 0;border-right:1px solid rgba(255,255,255,.2);margin-right:8px;letter-spacing:.3px}
+  .nav-tab{padding:18px 16px;cursor:pointer;font-size:.875rem;font-weight:500;color:rgba(255,255,255,.7);border-bottom:3px solid transparent;transition:all .15s;white-space:nowrap;display:flex;align-items:center;gap:6px}
+  .nav-tab:hover{color:#fff;background:rgba(255,255,255,.08)}
+  .nav-tab.active{color:#fff;border-bottom-color:#63B3ED}
+  .nav-badge{background:#E53E3E;color:#fff;border-radius:10px;padding:1px 6px;font-size:.7rem;font-weight:700}
+  .nav-spacer{flex:1}
+  .nav-save-btn{padding:8px 16px;background:#2B6CB0;border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:6px;cursor:pointer;font-size:.8rem;font-weight:600;display:flex;align-items:center;gap:6px;transition:background .15s}
+  .nav-save-btn:hover{background:#2C5282}
+  .nav-save-btn.saving{opacity:.6;cursor:not-allowed}
+  /* MAIN */
+  main{flex:1;padding:24px;max-width:1400px;margin:0 auto;width:100%}
+  /* CARDS */
+  .card{background:#fff;border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.08);padding:20px}
+  .card-title{font-size:.8rem;font-weight:600;color:#718096;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+  .card-value{font-size:1.75rem;font-weight:700;color:#1a202c}
+  .card-sub{font-size:.8rem;color:#718096;margin-top:2px}
+  /* GRID */
+  .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:24px}
+  /* ALERTS */
+  .alert-box{background:#FFF5F5;border:1px solid #FED7D7;border-radius:8px;padding:16px;margin-bottom:20px}
+  .alert-box.warn{background:#FFFAF0;border-color:#FEEBC8}
+  .alert-title{font-weight:700;color:#C53030;font-size:.9rem;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+  .alert-title.warn{color:#C05621}
+  .alert-items{display:flex;flex-wrap:wrap;gap:8px}
+  .alert-tag{background:#FED7D7;color:#C53030;padding:3px 10px;border-radius:20px;font-size:.78rem;font-weight:600}
+  .alert-tag.warn{background:#FEEBC8;color:#C05621}
+  /* TABLE */
+  .table-wrap{overflow-x:auto;border-radius:8px;border:1px solid #E2E8F0}
+  table{width:100%;border-collapse:collapse;font-size:.875rem}
+  thead th{background:#EBF4FF;color:#2B6CB0;font-weight:700;padding:11px 14px;text-align:left;white-space:nowrap;border-bottom:2px solid #BEE3F8;font-size:.78rem;text-transform:uppercase;letter-spacing:.4px}
+  tbody tr{border-bottom:1px solid #EDF2F7;transition:background .1s}
+  tbody tr:hover{background:#F7FAFC}
+  tbody tr:last-child{border-bottom:none}
+  td{padding:10px 14px;vertical-align:middle}
+  .td-qty{font-weight:700;font-size:1rem;text-align:center}
+  .td-zero{color:#E53E3E}
+  .td-low{color:#DD6B20}
+  .td-ok{color:#276749}
+  .cost-badge{display:inline-flex;flex-direction:column;align-items:flex-end;gap:1px}
+  .cost-current{font-weight:600}
+  .cost-low{font-size:.72rem;color:#276749;background:#F0FFF4;padding:1px 5px;border-radius:3px}
+  /* BADGE */
+  .badge{display:inline-block;padding:2px 8px;border-radius:12px;font-size:.72rem;font-weight:700}
+  .badge-youth{background:#EBF8FF;color:#2B6CB0}
+  .badge-adult{background:#F0FFF4;color:#276749}
+  .badge-zero{background:#FFF5F5;color:#C53030}
+  .badge-low{background:#FFFAF0;color:#C05621}
+  /* BUTTONS */
+  .btn{padding:8px 16px;border:none;border-radius:7px;cursor:pointer;font-weight:600;font-size:.85rem;transition:all .15s;display:inline-flex;align-items:center;gap:6px}
+  .btn-primary{background:#2B6CB0;color:#fff}.btn-primary:hover{background:#2C5282}
+  .btn-success{background:#276749;color:#fff}.btn-success:hover{background:#22543D}
+  .btn-danger{background:#C53030;color:#fff}.btn-danger:hover{background:#9B2C2C}
+  .btn-outline{background:#fff;color:#2B6CB0;border:1.5px solid #2B6CB0}.btn-outline:hover{background:#EBF4FF}
+  .btn-sm{padding:5px 11px;font-size:.78rem}
+  .btn-xs{padding:3px 8px;font-size:.72rem}
+  /* FORM */
+  .form-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:16px}
+  .form-group{display:flex;flex-direction:column;gap:5px}
+  .form-group label{font-size:.78rem;font-weight:600;color:#4A5568;text-transform:uppercase;letter-spacing:.3px}
+  .form-group input,.form-group select,.form-group textarea{padding:9px 12px;border:1.5px solid #CBD5E0;border-radius:7px;font-size:.875rem;color:#1a202c;outline:none;transition:border .15s;background:#fff}
+  .form-group input:focus,.form-group select:focus{border-color:#4299E1;box-shadow:0 0 0 3px rgba(66,153,225,.15)}
+  /* INLINE EDIT */
+  .inline-edit{width:64px;padding:4px 8px;border:1.5px solid #CBD5E0;border-radius:5px;font-size:.875rem;text-align:center}
+  .inline-edit:focus{outline:none;border-color:#4299E1}
+  /* SECTION */
+  .section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:12px;flex-wrap:wrap}
+  .section-title{font-size:1.15rem;font-weight:700;color:#1a202c}
+  .filter-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .filter-input{padding:7px 12px;border:1.5px solid #CBD5E0;border-radius:7px;font-size:.85rem;width:220px;outline:none}
+  .filter-input:focus{border-color:#4299E1}
+  .filter-select{padding:7px 12px;border:1.5px solid #CBD5E0;border-radius:7px;font-size:.85rem;outline:none;background:#fff}
+  /* TABS sub */
+  .sub-tabs{display:flex;gap:4px;margin-bottom:20px;background:#EDF2F7;padding:4px;border-radius:9px;width:fit-content}
+  .sub-tab{padding:7px 18px;border-radius:7px;cursor:pointer;font-size:.85rem;font-weight:600;color:#718096;transition:all .15s}
+  .sub-tab.active{background:#fff;color:#2B6CB0;box-shadow:0 1px 4px rgba(0,0,0,.1)}
+  /* MODAL */
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;z-index:200;padding:20px}
+  .modal{background:#fff;border-radius:12px;padding:28px;width:100%;max-width:540px;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+  .modal-title{font-size:1.1rem;font-weight:700;margin-bottom:20px;color:#1F4E79}
+  .modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+  /* HISTORY */
+  .history-list{display:flex;flex-direction:column;gap:6px;max-height:180px;overflow-y:auto;background:#F7FAFC;border-radius:7px;padding:12px}
+  .history-item{display:flex;justify-content:space-between;align-items:center;font-size:.8rem;color:#4A5568}
+  .history-price{font-weight:700;color:#276749}
+  /* TOAST */
+  .toast-container{position:fixed;bottom:24px;right:24px;z-index:300;display:flex;flex-direction:column;gap:8px}
+  .toast{padding:12px 18px;border-radius:8px;color:#fff;font-weight:600;font-size:.875rem;box-shadow:0 4px 12px rgba(0,0,0,.2);animation:slideIn .2s ease;display:flex;align-items:center;gap:8px}
+  .toast-success{background:#276749}
+  .toast-error{background:#C53030}
+  .toast-info{background:#2B6CB0}
+  @keyframes slideIn{from{transform:translateX(100px);opacity:0}to{transform:translateX(0);opacity:1}}
+  /* IMPORT */
+  .import-zone{border:2px dashed #CBD5E0;border-radius:10px;padding:40px;text-align:center;color:#718096;cursor:pointer;transition:all .15s}
+  .import-zone:hover{border-color:#4299E1;background:#EBF8FF;color:#2B6CB0}
+  .import-zone.dragging{border-color:#4299E1;background:#EBF8FF}
+  /* SETTINGS */
+  .settings-section{margin-bottom:28px}
+  .settings-section-title{font-size:.9rem;font-weight:700;color:#4A5568;text-transform:uppercase;letter-spacing:.5px;margin-bottom:14px;padding-bottom:8px;border-bottom:2px solid #EDF2F7}
+  /* RESPONSIVE */
+  @media(max-width:640px){
+    nav{flex-wrap:wrap;padding:0 12px}
+    .nav-tab{padding:14px 10px;font-size:.78rem}
+    main{padding:16px}
+    .stats-grid{grid-template-columns:1fr 1fr}
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useCallback, useRef } = React;
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+const fmt = (n) => n == null ? '-' : '$' + Number(n).toFixed(2);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2);
+const today = () => new Date().toISOString().slice(0,10);
+
+function useToast() {
+  const [toasts, setToasts] = useState([]);
+  const add = (msg, type='success') => {
+    const id = uid();
+    setToasts(t => [...t, {id, msg, type}]);
+    setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), 3500);
+  };
+  return { toasts, toast: add };
+}
+
+// ── GitHub sync ────────────────────────────────────────────────────────────
+async function githubSave(settings, data) {
+  const { githubOwner: owner, githubRepo: repo, githubToken: token, githubFilePath: path } = settings;
+  if (!owner || !repo || !token) throw new Error('GitHub settings incomplete. Go to Settings tab.');
+  const url = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
+  const headers = { Authorization: `token ${token}`, 'Content-Type': 'application/json' };
+  // Get current SHA
+  let sha = '';
+  try { const r = await fetch(url, {headers}); if(r.ok){ const j=await r.json(); sha=j.sha; } } catch(e){}
+  const content = btoa(unescape(encodeURIComponent(JSON.stringify(data, null, 2))));
+  const body = { message: `Update inventory ${today()}`, content, ...(sha ? {sha} : {}) };
+  const res = await fetch(url, { method: 'PUT', headers, body: JSON.stringify(body) });
+  if (!res.ok) { const e = await res.json(); throw new Error(e.message || 'GitHub save failed'); }
+}
+
+async function githubLoad(settings) {
+  const { githubOwner: owner, githubRepo: repo, githubToken: token, githubFilePath: path } = settings;
+  if (!owner || !repo || !token) throw new Error('GitHub settings incomplete.');
+  const url = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
+  const res = await fetch(url, { headers: { Authorization: `token ${token}` } });
+  if (!res.ok) throw new Error('Could not load from GitHub');
+  const j = await res.json();
+  return JSON.parse(decodeURIComponent(escape(atob(j.content))));
+}
+
+// ── Data loading ───────────────────────────────────────────────────────────
+async function loadData() {
+  // Try localStorage first (in-session edits)
+  const ls = localStorage.getItem('gearInventory');
+  if (ls) { try { return JSON.parse(ls); } catch(e){} }
+  // Fall back to data/inventory.json
+  const res = await fetch('data/inventory.json');
+  return res.json();
+}
+
+function saveLocal(data) {
+  localStorage.setItem('gearInventory', JSON.stringify(data));
+}
+
+// ── Notification helper ────────────────────────────────────────────────────
+function checkNotifications(inventory, threshold) {
+  if (!('Notification' in window)) return;
+  const zeroItems = inventory.filter(i => i.qty === 0 && i.currentCost > 0);
+  const lowItems  = inventory.filter(i => i.qty > 0 && i.qty <= threshold);
+  if (Notification.permission === 'granted') {
+    if (zeroItems.length) new Notification('⚠️ Out of Stock', { body: `${zeroItems.length} item(s) are out of stock.` });
+    if (lowItems.length)  new Notification('⚡ Low Stock',   { body: `${lowItems.length} item(s) are running low.` });
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// COMPONENTS
+// ══════════════════════════════════════════════════════════════════════════
+
+// ── Toast ──────────────────────────────────────────────────────────────────
+function ToastContainer({ toasts }) {
+  return <div className="toast-container">
+    {toasts.map(t => <div key={t.id} className={`toast toast-${t.type}`}>
+      {t.type==='success'?'✓':t.type==='error'?'✗':'ℹ'} {t.msg}
+    </div>)}
+  </div>;
+}
+
+// ── Dashboard ──────────────────────────────────────────────────────────────
+function Dashboard({ data, settings }) {
+  const inv = data.inventory;
+  const totalUnits = inv.reduce((s,i) => s+i.qty, 0);
+  const totalValue = inv.reduce((s,i) => s+(i.qty*i.currentCost), 0);
+  const zeroItems = inv.filter(i => i.qty===0 && i.currentCost>0);
+  const lowItems  = inv.filter(i => i.qty>0 && i.qty<=settings.lowStockThreshold);
+  const totalSales = (data.sales||[]).reduce((s,sale) => s+sale.total, 0);
+  const unitsSold  = (data.sales||[]).reduce((s,sale) => s+sale.qty, 0);
+  const uniqueStyles = [...new Set(inv.map(i=>i.style))].length;
+
+  return <div>
+    <div className="stats-grid">
+      <div className="card"><div className="card-title">Total Inventory Value</div><div className="card-value" style={{color:'#1F4E79'}}>{fmt(totalValue)}</div><div className="card-sub">{totalUnits} units on hand</div></div>
+      <div className="card"><div className="card-title">SKUs Tracked</div><div className="card-value">{inv.length}</div><div className="card-sub">{uniqueStyles} unique styles</div></div>
+      <div className="card"><div className="card-title">Out of Stock</div><div className="card-value" style={{color:zeroItems.length?'#C53030':'#276749'}}>{zeroItems.length}</div><div className="card-sub">SKUs at zero qty</div></div>
+      <div className="card"><div className="card-title">Low Stock</div><div className="card-value" style={{color:lowItems.length?'#DD6B20':'#276749'}}>{lowItems.length}</div><div className="card-sub">≤ {settings.lowStockThreshold} units</div></div>
+      <div className="card"><div className="card-title">Total Sales Recorded</div><div className="card-value" style={{color:'#276749'}}>{fmt(totalSales)}</div><div className="card-sub">{unitsSold} units sold</div></div>
+    </div>
+
+    {zeroItems.length > 0 && <div className="alert-box">
+      <div className="alert-title">🚫 Out of Stock ({zeroItems.length})</div>
+      <div className="alert-items">{zeroItems.map(i=><span key={i.id} className="alert-tag">{i.style} {i.color} {i.size}</span>)}</div>
+    </div>}
+
+    {lowItems.length > 0 && <div className="alert-box warn">
+      <div className="alert-title warn">⚠️ Low Stock — {settings.lowStockThreshold} or fewer units ({lowItems.length})</div>
+      <div className="alert-items">{lowItems.map(i=><span key={i.id} className="alert-tag warn">{i.style} {i.color} {i.size} ({i.qty})</span>)}</div>
+    </div>}
+
+    <div className="card" style={{marginTop:0}}>
+      <div className="section-header"><div className="section-title">Inventory by Style</div></div>
+      <div className="table-wrap">
+        <table>
+          <thead><tr><th>Style</th><th>Description</th><th>Colors</th><th>Sizes In Stock</th><th>Total Units</th><th>Total Value</th></tr></thead>
+          <tbody>
+            {[...new Set(inv.map(i=>i.style))].map(style => {
+              const rows = inv.filter(i=>i.style===style);
+              const units = rows.reduce((s,i)=>s+i.qty,0);
+              const value = rows.reduce((s,i)=>s+(i.qty*i.currentCost),0);
+              const colors = [...new Set(rows.map(i=>i.color))].join(', ');
+              const desc = rows[0]?.description || '';
+              const inStock = rows.filter(i=>i.qty>0).length;
+              return <tr key={style}>
+                <td><strong>{style}</strong></td>
+                <td style={{color:'#718096',fontSize:'.8rem'}}>{desc}</td>
+                <td style={{fontSize:'.8rem'}}>{colors}</td>
+                <td><span style={{color:inStock?'#276749':'#C53030',fontWeight:700}}>{inStock}/{rows.length}</span></td>
+                <td><strong>{units}</strong></td>
+                <td><strong style={{color:'#1F4E79'}}>{fmt(value)}</strong></td>
+              </tr>;
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>;
+}
+
+// ── Inventory Table ────────────────────────────────────────────────────────
+function InventoryTab({ data, onUpdate, toast }) {
+  const [search, setSearch] = useState('');
+  const [filterColor, setFilterColor] = useState('');
+  const [filterStyle, setFilterStyle] = useState('');
+  const [filterCat, setFilterCat] = useState('');
+  const [editModal, setEditModal] = useState(null);
+  const [addModal, setAddModal] = useState(false);
+  const [histModal, setHistModal] = useState(null);
+  const [newItem, setNewItem] = useState({style:'',color:'',description:'',category:'Adult',size:'',qty:0,currentCost:0});
+
+  const inv = data.inventory;
+  const colors  = [...new Set(inv.map(i=>i.color))].sort();
+  const styles  = [...new Set(inv.map(i=>i.style))].sort();
+
+  const filtered = inv.filter(i => {
+    const q = search.toLowerCase();
+    const matchQ = !q || [i.style,i.color,i.description,i.size].join(' ').toLowerCase().includes(q);
+    const matchC = !filterColor || i.color===filterColor;
+    const matchS = !filterStyle || i.style===filterStyle;
+    const matchCat = !filterCat || i.category===filterCat;
+    return matchQ && matchC && matchS && matchCat;
+  });
+
+  function saveEdit() {
+    const updated = inv.map(i => i.id===editModal.id ? {
+      ...i,
+      qty: Number(editModal.qty),
+      currentCost: Number(editModal.currentCost),
+      description: editModal.description,
+      lowestCost: Math.min(i.lowestCost||editModal.currentCost, Number(editModal.currentCost)),
+      costHistory: Number(editModal.currentCost)!==(i.currentCost||0)
+        ? [...(i.costHistory||[]), {date:today(), price:Number(editModal.currentCost), order:'Manual Edit'}]
+        : i.costHistory
+    } : i);
+    onUpdate({...data, inventory:updated});
+    setEditModal(null);
+    toast('Item updated');
+  }
+
+  function addItem() {
+    const item = {
+      ...newItem, id:uid(),
+      qty:Number(newItem.qty),
+      currentCost:Number(newItem.currentCost),
+      lowestCost:Number(newItem.currentCost),
+      costHistory: Number(newItem.currentCost)>0 ? [{date:today(),price:Number(newItem.currentCost),order:'Manual Entry'}] : []
+    };
+    onUpdate({...data, inventory:[...inv, item]});
+    setAddModal(false);
+    setNewItem({style:'',color:'',description:'',category:'Adult',size:'',qty:0,currentCost:0});
+    toast('Item added');
+  }
+
+  function deleteItem(id) {
+    if(!confirm('Remove this SKU?')) return;
+    onUpdate({...data, inventory:inv.filter(i=>i.id!==id)});
+    toast('Item removed','info');
+  }
+
+  const qtyClass = (qty) => qty===0 ? 'td-zero' : qty<=3 ? 'td-low' : 'td-ok';
+
+  return <div>
+    <div className="section-header">
+      <div className="section-title">Inventory ({filtered.length} SKUs)</div>
+      <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+        <button className="btn btn-primary btn-sm" onClick={()=>setAddModal(true)}>+ Add SKU</button>
+      </div>
+    </div>
+    <div className="filter-bar" style={{marginBottom:16}}>
+      <input className="filter-input" placeholder="Search style, color, size…" value={search} onChange={e=>setSearch(e.target.value)}/>
+      <select className="filter-select" value={filterStyle} onChange={e=>setFilterStyle(e.target.value)}>
+        <option value="">All Styles</option>{styles.map(s=><option key={s}>{s}</option>)}
+      </select>
+      <select className="filter-select" value={filterColor} onChange={e=>setFilterColor(e.target.value)}>
+        <option value="">All Colors</option>{colors.map(c=><option key={c}>{c}</option>)}
+      </select>
+      <select className="filter-select" value={filterCat} onChange={e=>setFilterCat(e.target.value)}>
+        <option value="">Adult & Youth</option><option>Adult</option><option>Youth</option>
+      </select>
+    </div>
+    <div className="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Style</th><th>Color</th><th>Description</th><th>Cat</th><th>Size</th>
+          <th>Qty</th><th>Current Cost</th><th>Lowest Cost</th><th>Value</th><th>Actions</th>
+        </tr></thead>
+        <tbody>
+          {filtered.map(item => <tr key={item.id}>
+            <td><strong>{item.style}</strong></td>
+            <td>{item.color}</td>
+            <td style={{fontSize:'.8rem',color:'#718096',maxWidth:200}}>{item.description}</td>
+            <td><span className={`badge badge-${item.category?.toLowerCase()}`}>{item.category}</span></td>
+            <td><strong>{item.size}</strong></td>
+            <td className={`td-qty ${qtyClass(item.qty)}`}>{item.qty}</td>
+            <td>
+              <div className="cost-badge">
+                <span className="cost-current">{fmt(item.currentCost)}</span>
+              </div>
+            </td>
+            <td>
+              {item.lowestCost && item.lowestCost < item.currentCost
+                ? <span className="cost-low">↓ {fmt(item.lowestCost)}</span>
+                : <span style={{fontSize:'.8rem',color:'#718096'}}>{fmt(item.lowestCost||item.currentCost)}</span>}
+            </td>
+            <td><strong style={{color:'#1F4E79'}}>{fmt(item.qty*item.currentCost)}</strong></td>
+            <td>
+              <div style={{display:'flex',gap:4}}>
+                <button className="btn btn-outline btn-xs" onClick={()=>setEditModal({...item})}>Edit</button>
+                <button className="btn btn-xs" style={{background:'#EBF8FF',color:'#2B6CB0'}} onClick={()=>setHistModal(item)} title="Price history">$</button>
+                <button className="btn btn-xs" style={{background:'#FFF5F5',color:'#C53030'}} onClick={()=>deleteItem(item.id)}>✕</button>
+              </div>
+            </td>
+          </tr>)}
+        </tbody>
+      </table>
+    </div>
+
+    {/* EDIT MODAL */}
+    {editModal && <div className="modal-overlay" onClick={e=>e.target===e.currentTarget&&setEditModal(null)}>
+      <div className="modal">
+        <div className="modal-title">Edit: {editModal.style} {editModal.color} {editModal.size}</div>
+        <div className="form-row">
+          <div className="form-group"><label>Qty On Hand</label><input type="number" min="0" value={editModal.qty} onChange={e=>setEditModal({...editModal,qty:e.target.value})}/></div>
+          <div className="form-group"><label>Current Cost ($)</label><input type="number" step="0.01" min="0" value={editModal.currentCost} onChange={e=>setEditModal({...editModal,currentCost:e.target.value})}/></div>
+        </div>
+        <div className="form-group"><label>Description</label><input type="text" value={editModal.description||''} onChange={e=>setEditModal({...editModal,description:e.target.value})}/></div>
+        <div className="modal-actions"><button className="btn btn-outline" onClick={()=>setEditModal(null)}>Cancel</button><button className="btn btn-primary" onClick={saveEdit}>Save</button></div>
+      </div>
+    </div>}
+
+    {/* ADD MODAL */}
+    {addModal && <div className="modal-overlay" onClick={e=>e.target===e.currentTarget&&setAddModal(false)}>
+      <div className="modal">
+        <div className="modal-title">Add New SKU</div>
+        <div className="form-row">
+          <div className="form-group"><label>Style Code</label><input placeholder="e.g. PC78H" value={newItem.style} onChange={e=>setNewItem({...newItem,style:e.target.value})}/></div>
+          <div className="form-group"><label>Color</label><input placeholder="e.g. Jet Black" value={newItem.color} onChange={e=>setNewItem({...newItem,color:e.target.value})}/></div>
+        </div>
+        <div className="form-group" style={{marginBottom:12}}><label>Description</label><input placeholder="e.g. Port & Co Core Fleece Pullover Hoodie" value={newItem.description} onChange={e=>setNewItem({...newItem,description:e.target.value})}/></div>
+        <div className="form-row">
+          <div className="form-group"><label>Size</label><input placeholder="S / M / L / XL / 2XL…" value={newItem.size} onChange={e=>setNewItem({...newItem,size:e.target.value})}/></div>
+          <div className="form-group"><label>Category</label><select value={newItem.category} onChange={e=>setNewItem({...newItem,category:e.target.value})}><option>Adult</option><option>Youth</option></select></div>
+          <div className="form-group"><label>Qty</label><input type="number" min="0" value={newItem.qty} onChange={e=>setNewItem({...newItem,qty:e.target.value})}/></div>
+          <div className="form-group"><label>Cost ($)</label><input type="number" step="0.01" min="0" value={newItem.currentCost} onChange={e=>setNewItem({...newItem,currentCost:e.target.value})}/></div>
+        </div>
+        <div className="modal-actions"><button className="btn btn-outline" onClick={()=>setAddModal(false)}>Cancel</button><button className="btn btn-success" onClick={addItem}>Add SKU</button></div>
+      </div>
+    </div>}
+
+    {/* PRICE HISTORY MODAL */}
+    {histModal && <div className="modal-overlay" onClick={e=>e.target===e.currentTarget&&setHistModal(null)}>
+      <div className="modal">
+        <div className="modal-title">Price History: {histModal.style} {histModal.color} {histModal.size}</div>
+        <div style={{display:'flex',gap:16,marginBottom:16}}>
+          <div className="card" style={{flex:1,padding:'12px 16px'}}><div className="card-title">Current Cost</div><div className="card-value" style={{fontSize:'1.3rem'}}>{fmt(histModal.currentCost)}</div></div>
+          <div className="card" style={{flex:1,padding:'12px 16px'}}><div className="card-title">Lowest Ever</div><div className="card-value" style={{fontSize:'1.3rem',color:'#276749'}}>{fmt(histModal.lowestCost)}</div></div>
+        </div>
+        <div style={{fontWeight:700,fontSize:'.8rem',color:'#718096',marginBottom:8,textTransform:'uppercase',letterSpacing:.4}}>Purchase History</div>
+        <div className="history-list">
+          {(histModal.costHistory||[]).length===0 && <div style={{color:'#718096',fontSize:'.85rem'}}>No purchase history recorded.</div>}
+          {[...(histModal.costHistory||[])].reverse().map((h,i)=><div key={i} className="history-item">
+            <span>{h.date}</span><span style={{color:'#718096'}}>{h.order}</span><span className="history-price">{fmt(h.price)}</span>
+          </div>)}
+        </div>
+        <div className="modal-actions"><button className="btn btn-primary" onClick={()=>setHistModal(null)}>Close</button></div>
+      </div>
+    </div>}
+  </div>;
+}
+
+// ── Sales Tab ──────────────────────────────────────────────────────────────
+function SalesTab({ data, onUpdate, toast }) {
+  const [form, setForm] = useState({itemId:'',qty:1,date:today(),channel:'Squarespace',salePrice:'',notes:''});
+  const [sub, setSub] = useState('log');
+  const inv = data.inventory;
+  const sales = data.sales || [];
+
+  const selectedItem = inv.find(i=>i.id===form.itemId);
+
+  function recordSale() {
+    if(!form.itemId) { toast('Select an item','error'); return; }
+    const qty = Number(form.qty);
+    if(qty<=0){ toast('Qty must be > 0','error'); return; }
+    if(selectedItem.qty < qty){ toast(`Only ${selectedItem.qty} in stock`,'error'); return; }
+    const salePrice = Number(form.salePrice) || selectedItem.currentCost;
+    const sale = {
+      id:uid(), itemId:form.itemId,
+      style:selectedItem.style, color:selectedItem.color,
+      size:selectedItem.size, qty,
+      costBasis:selectedItem.currentCost,
+      salePrice, total:salePrice*qty,
+      profit:(salePrice-selectedItem.currentCost)*qty,
+      date:form.date, channel:form.channel, notes:form.notes
+    };
+    const updatedInv = inv.map(i => i.id===form.itemId ? {...i, qty:i.qty-qty} : i);
+    onUpdate({...data, inventory:updatedInv, sales:[sale,...sales]});
+    setForm({itemId:'',qty:1,date:today(),channel:'Squarespace',salePrice:'',notes:''});
+    toast(`Sale recorded — ${qty}x ${selectedItem.style} ${selectedItem.color} ${selectedItem.size}`);
+  }
+
+  const totalRevenue = sales.reduce((s,x)=>s+x.total,0);
+  const totalProfit  = sales.reduce((s,x)=>s+x.profit,0);
+  const totalUnits   = sales.reduce((s,x)=>s+x.qty,0);
+
+  return <div>
+    <div className="sub-tabs">
+      <div className={`sub-tab ${sub==='log'?'active':''}`} onClick={()=>setSub('log')}>Log a Sale</div>
+      <div className={`sub-tab ${sub==='history'?'active':''}`} onClick={()=>setSub('history')}>Sales History ({sales.length})</div>
+    </div>
+
+    {sub==='log' && <div className="card" style={{maxWidth:600}}>
+      <div className="section-title" style={{marginBottom:16}}>Record a Sale</div>
+      <div className="form-group" style={{marginBottom:14}}>
+        <label>Item</label>
+        <select value={form.itemId} onChange={e=>setForm({...form,itemId:e.target.value})}>
+          <option value="">Select item…</option>
+          {inv.filter(i=>i.qty>0).map(i=><option key={i.id} value={i.id}>{i.style} — {i.color} {i.size} (qty: {i.qty})</option>)}
+        </select>
+      </div>
+      {selectedItem && <div className="card" style={{background:'#EBF8FF',padding:'10px 14px',marginBottom:14,border:'1px solid #BEE3F8'}}>
+        <div style={{fontSize:'.8rem',color:'#2B6CB0'}}><strong>{selectedItem.description}</strong></div>
+        <div style={{fontSize:'.8rem',color:'#4A5568',marginTop:4}}>Cost basis: <strong>{fmt(selectedItem.currentCost)}</strong> · In stock: <strong>{selectedItem.qty}</strong></div>
+      </div>}
+      <div className="form-row">
+        <div className="form-group"><label>Qty Sold</label><input type="number" min="1" max={selectedItem?.qty||999} value={form.qty} onChange={e=>setForm({...form,qty:e.target.value})}/></div>
+        <div className="form-group"><label>Sale Price ($)</label><input type="number" step="0.01" placeholder="Leave blank = cost basis" value={form.salePrice} onChange={e=>setForm({...form,salePrice:e.target.value})}/></div>
+      </div>
+      <div className="form-row">
+        <div className="form-group"><label>Date</label><input type="date" value={form.date} onChange={e=>setForm({...form,date:e.target.value})}/></div>
+        <div className="form-group"><label>Channel</label>
+          <select value={form.channel} onChange={e=>setForm({...form,channel:e.target.value})}>
+            <option>Squarespace</option><option>In-Person / QuickBooks</option><option>Other</option>
+          </select>
+        </div>
+      </div>
+      <div className="form-group" style={{marginBottom:16}}><label>Notes</label><input placeholder="Order # or customer note…" value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})}/></div>
+      <button className="btn btn-success" onClick={recordSale}>Record Sale</button>
+    </div>}
+
+    {sub==='history' && <div>
+      <div className="stats-grid" style={{marginBottom:20}}>
+        <div className="card"><div className="card-title">Total Revenue</div><div className="card-value" style={{color:'#276749'}}>{fmt(totalRevenue)}</div></div>
+        <div className="card"><div className="card-title">Total Profit</div><div className="card-value" style={{color:totalProfit>=0?'#276749':'#C53030'}}>{fmt(totalProfit)}</div></div>
+        <div className="card"><div className="card-title">Units Sold</div><div className="card-value">{totalUnits}</div></div>
+      </div>
+      <div className="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Style</th><th>Color</th><th>Size</th><th>Qty</th><th>Sale Price</th><th>Total</th><th>Profit</th><th>Channel</th><th>Notes</th></tr></thead>
+          <tbody>
+            {sales.length===0 && <tr><td colSpan="10" style={{textAlign:'center',color:'#718096',padding:32}}>No sales recorded yet.</td></tr>}
+            {sales.map(s=><tr key={s.id}>
+              <td>{s.date}</td><td><strong>{s.style}</strong></td><td>{s.color}</td><td>{s.size}</td>
+              <td style={{textAlign:'center',fontWeight:700}}>{s.qty}</td>
+              <td>{fmt(s.salePrice)}</td><td><strong>{fmt(s.total)}</strong></td>
+              <td style={{color:s.profit>=0?'#276749':'#C53030',fontWeight:600}}>{fmt(s.profit)}</td>
+              <td><span className="badge" style={{background:'#EDF2F7',color:'#4A5568'}}>{s.channel}</span></td>
+              <td style={{fontSize:'.78rem',color:'#718096'}}>{s.notes}</td>
+            </tr>)}
+          </tbody>
+        </table>
+      </div>
+    </div>}
+  </div>;
+}
+
+// ── Import Tab ─────────────────────────────────────────────────────────────
+function ImportTab({ data, onUpdate, toast }) {
+  const [sub, setSub] = useState('squarespace');
+  const [csvPreview, setCsvPreview] = useState(null);
+  const [dragging, setDragging] = useState(false);
+  const fileRef = useRef();
+
+  function parseSquarespaceCsv(text) {
+    const lines = text.split('\n').filter(l=>l.trim());
+    if(lines.length<2) throw new Error('Empty CSV');
+    const headers = lines[0].split(',').map(h=>h.trim().replace(/"/g,'').toLowerCase());
+    const rows = lines.slice(1).map(line => {
+      const vals = line.match(/(".*?"|[^,]+|(?<=,)(?=,)|(?<=,)$|^(?=,))/g)||[];
+      const obj = {};
+      headers.forEach((h,i)=>{ obj[h]=(vals[i]||'').replace(/^"|"$/g,'').trim(); });
+      return obj;
+    });
+    return rows;
+  }
+
+  function handleFile(file) {
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const rows = parseSquarespaceCsv(e.target.result);
+        // Try to find order/product/qty/price columns
+        const sample = rows.slice(0,5);
+        setCsvPreview({ rows, sample, filename: file.name });
+      } catch(err) { toast('Could not parse CSV: '+err.message,'error'); }
+    };
+    reader.readAsText(file);
+  }
+
+  function applyCsvSales() {
+    if(!csvPreview) return;
+    const { rows } = csvPreview;
+    // Squarespace order CSV columns vary by version; try common ones
+    let applied = 0;
+    const newSales = [];
+    const inv = [...data.inventory];
+
+    rows.forEach(row => {
+      // Common Squarespace columns: 'product name', 'sku', 'quantity', 'unit price', 'order date'
+      const sku  = row['sku']||row['product sku']||'';
+      const qty  = parseInt(row['quantity']||row['qty']||'1')||1;
+      const price= parseFloat(row['unit price']||row['price']||'0')||0;
+      const date = row['order date']||row['date']||today();
+
+      if(!sku) return;
+      // Match to inventory by style code anywhere in SKU
+      const match = inv.find(i => sku.toUpperCase().includes(i.style.toUpperCase()) || i.style.toUpperCase()===sku.toUpperCase());
+      if(match && match.qty >= qty) {
+        const idx = inv.findIndex(i=>i.id===match.id);
+        inv[idx] = {...inv[idx], qty:inv[idx].qty - qty};
+        newSales.push({
+          id:uid(), itemId:match.id, style:match.style, color:match.color,
+          size:match.size, qty, costBasis:match.currentCost, salePrice:price||match.currentCost,
+          total:(price||match.currentCost)*qty, profit:(price-match.currentCost)*qty,
+          date: date.slice(0,10), channel:'Squarespace', notes:`Imported from ${csvPreview.filename}`
+        });
+        applied++;
+      }
+    });
+
+    onUpdate({...data, inventory:inv, sales:[...newSales,...(data.sales||[])]});
+    setCsvPreview(null);
+    toast(`Imported ${applied} sales from Squarespace CSV`);
+  }
+
+  return <div>
+    <div className="sub-tabs">
+      <div className={`sub-tab ${sub==='squarespace'?'active':''}`} onClick={()=>setSub('squarespace')}>Squarespace Orders</div>
+      <div className={`sub-tab ${sub==='tips'?'active':''}`} onClick={()=>setSub('tips')}>How To Export</div>
+    </div>
+
+    {sub==='squarespace' && <div>
+      <div className="card" style={{marginBottom:16}}>
+        <div className="section-title" style={{marginBottom:8}}>Import Squarespace Order CSV</div>
+        <p style={{fontSize:'.875rem',color:'#4A5568',marginBottom:16}}>Export your orders from Squarespace and drop the CSV here. Matching items will be deducted from your inventory automatically.</p>
+        <div
+          className={`import-zone ${dragging?'dragging':''}`}
+          onDragOver={e=>{e.preventDefault();setDragging(true)}}
+          onDragLeave={()=>setDragging(false)}
+          onDrop={e=>{e.preventDefault();setDragging(false);handleFile(e.dataTransfer.files[0])}}
+          onClick={()=>fileRef.current.click()}
+        >
+          <div style={{fontSize:'2rem',marginBottom:8}}>📂</div>
+          <div style={{fontWeight:700,marginBottom:4}}>Drop your Squarespace CSV here</div>
+          <div style={{fontSize:'.8rem'}}>or click to browse</div>
+          <input ref={fileRef} type="file" accept=".csv" style={{display:'none'}} onChange={e=>handleFile(e.target.files[0])}/>
+        </div>
+      </div>
+
+      {csvPreview && <div className="card">
+        <div className="section-title" style={{marginBottom:12}}>Preview: {csvPreview.filename} ({csvPreview.rows.length} rows)</div>
+        <div className="table-wrap" style={{marginBottom:16}}>
+          <table>
+            <thead><tr>{Object.keys(csvPreview.sample[0]||{}).slice(0,7).map(h=><th key={h}>{h}</th>)}</tr></thead>
+            <tbody>{csvPreview.sample.map((r,i)=><tr key={i}>{Object.values(r).slice(0,7).map((v,j)=><td key={j} style={{fontSize:'.78rem'}}>{v}</td>)}</tr>)}</tbody>
+          </table>
+        </div>
+        <div style={{display:'flex',gap:10}}>
+          <button className="btn btn-success" onClick={applyCsvSales}>Apply Sales to Inventory</button>
+          <button className="btn btn-outline" onClick={()=>setCsvPreview(null)}>Cancel</button>
+        </div>
+      </div>}
+    </div>}
+
+    {sub==='tips' && <div className="card">
+      <div className="section-title" style={{marginBottom:16}}>How to Export Orders from Squarespace</div>
+      <div style={{display:'flex',flexDirection:'column',gap:12,color:'#4A5568',fontSize:'.9rem',lineHeight:1.7}}>
+        <div style={{display:'flex',gap:12,alignItems:'flex-start'}}>
+          <span style={{background:'#1F4E79',color:'#fff',borderRadius:'50%',width:24,height:24,display:'flex',alignItems:'center',justifyContent:'center',fontWeight:700,flexShrink:0,fontSize:'.8rem'}}>1</span>
+          <div>Log in to your <strong>Squarespace dashboard</strong></div>
+        </div>
+        <div style={{display:'flex',gap:12,alignItems:'flex-start'}}>
+          <span style={{background:'#1F4E79',color:'#fff',borderRadius:'50%',width:24,height:24,display:'flex',alignItems:'center',justifyContent:'center',fontWeight:700,flexShrink:0,fontSize:'.8rem'}}>2</span>
+          <div>Go to <strong>Commerce → Orders</strong></div>
+        </div>
+        <div style={{display:'flex',gap:12,alignItems:'flex-start'}}>
+          <span style={{background:'#1F4E79',color:'#fff',borderRadius:'50%',width:24,height:24,display:'flex',alignItems:'center',justifyContent:'center',fontWeight:700,flexShrink:0,fontSize:'.8rem'}}>3</span>
+          <div>Click the <strong>Export</strong> button (top right) → choose <strong>Export to CSV</strong></div>
+        </div>
+        <div style={{display:'flex',gap:12,alignItems:'flex-start'}}>
+          <span style={{background:'#1F4E79',color:'#fff',borderRadius:'50%',width:24,height:24,display:'flex',alignItems:'center',justifyContent:'center',fontWeight:700,flexShrink:0,fontSize:'.8rem'}}>4</span>
+          <div>Make sure product SKUs in Squarespace match your style codes (e.g. <strong>PC78H</strong>) for best matching</div>
+        </div>
+        <div style={{display:'flex',gap:12,alignItems:'flex-start'}}>
+          <span style={{background:'#1F4E79',color:'#fff',borderRadius:'50%',width:24,height:24,display:'flex',alignItems:'center',justifyContent:'center',fontWeight:700,flexShrink:0,fontSize:'.8rem'}}>5</span>
+          <div>Drop the downloaded CSV into the <strong>Squarespace Orders</strong> tab here</div>
+        </div>
+        <div style={{marginTop:8,padding:14,background:'#EBF8FF',borderRadius:8,border:'1px solid #BEE3F8',fontSize:'.85rem'}}>
+          💡 <strong>Tip:</strong> For in-person / QuickBooks sales, use the <strong>Sales</strong> tab to log them manually. QuickBooks integration can be added once that connector is set up.
+        </div>
+      </div>
+    </div>}
+  </div>;
+}
+
+// ── Settings Tab ───────────────────────────────────────────────────────────
+function SettingsTab({ data, onUpdate, toast }) {
+  const s = data.settings || {};
+  const [form, setForm] = useState({...s});
+  const [notifStatus, setNotifStatus] = useState(Notification?.permission||'unavailable');
+
+  function save() { onUpdate({...data, settings:{...data.settings,...form}}); toast('Settings saved'); }
+
+  async function requestNotifications() {
+    if(!('Notification' in window)){ toast('Notifications not supported','error'); return; }
+    const perm = await Notification.requestPermission();
+    setNotifStatus(perm);
+    if(perm==='granted') { toast('Notifications enabled! You\'ll be alerted when stock is low.'); new Notification('✓ Gear Tracker','{ body: "Notifications are working!" }'); }
+    else toast('Notification permission denied','error');
+  }
+
+  function exportJson() {
+    const blob = new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+    const a = document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='inventory.json'; a.click();
+  }
+
+  return <div>
+    <div className="settings-section">
+      <div className="settings-section-title">🔔 Notifications</div>
+      <div className="card" style={{maxWidth:500}}>
+        <div style={{display:'flex',alignItems:'center',gap:16,marginBottom:16}}>
+          <div style={{flex:1}}>
+            <div style={{fontWeight:600,marginBottom:4}}>Browser Notifications</div>
+            <div style={{fontSize:'.85rem',color:'#718096'}}>Get alerted when items are out of stock or running low when you have the app open.</div>
+          </div>
+          <span style={{padding:'4px 12px',borderRadius:20,fontWeight:700,fontSize:'.8rem',background:notifStatus==='granted'?'#F0FFF4':'#FFF5F5',color:notifStatus==='granted'?'#276749':'#C53030'}}>
+            {notifStatus==='granted'?'✓ Enabled':notifStatus==='denied'?'Blocked':'Not Set'}
+          </span>
+        </div>
+        {notifStatus!=='granted' && <button className="btn btn-primary" onClick={requestNotifications}>Enable Notifications</button>}
+        <div className="form-group" style={{marginTop:16,maxWidth:200}}>
+          <label>Low Stock Threshold (units)</label>
+          <input type="number" min="1" max="20" value={form.lowStockThreshold||3} onChange={e=>setForm({...form,lowStockThreshold:Number(e.target.value)})}/>
+        </div>
+      </div>
+    </div>
+
+    <div className="settings-section">
+      <div className="settings-section-title">🐙 GitHub Sync</div>
+      <div className="card" style={{maxWidth:600}}>
+        <p style={{fontSize:'.85rem',color:'#4A5568',marginBottom:16,lineHeight:1.6}}>Save your inventory data to a GitHub repo so changes persist and are version-controlled. You'll need a <a href="https://github.com/settings/tokens" target="_blank" style={{color:'#2B6CB0'}}>Personal Access Token</a> with <code>repo</code> scope.</p>
+        <div className="form-row">
+          <div className="form-group"><label>GitHub Username / Org</label><input placeholder="your-username" value={form.githubOwner||''} onChange={e=>setForm({...form,githubOwner:e.target.value})}/></div>
+          <div className="form-group"><label>Repository Name</label><input placeholder="gear-tracker" value={form.githubRepo||''} onChange={e=>setForm({...form,githubRepo:e.target.value})}/></div>
+        </div>
+        <div className="form-group" style={{marginBottom:12}}>
+          <label>Personal Access Token</label>
+          <input type="password" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" value={form.githubToken||''} onChange={e=>setForm({...form,githubToken:e.target.value})}/>
+          <span style={{fontSize:'.75rem',color:'#718096',marginTop:4}}>Stored only in your browser's localStorage — never sent anywhere except directly to GitHub.</span>
+        </div>
+        <div className="form-group" style={{marginBottom:16,maxWidth:260}}>
+          <label>Data File Path in Repo</label>
+          <input placeholder="data/inventory.json" value={form.githubFilePath||'data/inventory.json'} onChange={e=>setForm({...form,githubFilePath:e.target.value})}/>
+        </div>
+        <button className="btn btn-primary" onClick={save}>Save Settings</button>
+      </div>
+    </div>
+
+    <div className="settings-section">
+      <div className="settings-section-title">💾 Data</div>
+      <div className="card" style={{maxWidth:500}}>
+        <p style={{fontSize:'.875rem',color:'#4A5568',marginBottom:14}}>Download a backup of all your inventory data as a JSON file.</p>
+        <button className="btn btn-outline" onClick={exportJson}>⬇ Download inventory.json</button>
+        <div style={{marginTop:12,fontSize:'.8rem',color:'#718096'}}>
+          To restore: replace the <code>data/inventory.json</code> file in your GitHub repo with the downloaded file and clear your browser's localStorage.
+        </div>
+      </div>
+    </div>
+  </div>;
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// ROOT APP
+// ══════════════════════════════════════════════════════════════════════════
+function App() {
+  const [tab, setTab] = useState('dashboard');
+  const [data, setData] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const { toasts, toast } = useToast();
+
+  useEffect(() => {
+    loadData().then(d => {
+      setData(d);
+      const settings = d.settings || {};
+      checkNotifications(d.inventory, settings.lowStockThreshold||3);
+    }).catch(e => toast('Could not load inventory data: '+e.message,'error'));
+  }, []);
+
+  function handleUpdate(newData) {
+    setData(newData);
+    saveLocal(newData);
+    setDirty(true);
+  }
+
+  async function handleGithubSave() {
+    if(!data) return;
+    setSaving(true);
+    try {
+      await githubSave(data.settings||{}, data);
+      setDirty(false);
+      toast('Saved to GitHub ✓');
+    } catch(e) { toast(e.message,'error'); }
+    setSaving(false);
+  }
+
+  async function handleGithubLoad() {
+    if(!data) return;
+    try {
+      const remote = await githubLoad(data.settings||{});
+      setData(remote);
+      saveLocal(remote);
+      setDirty(false);
+      toast('Loaded from GitHub ✓');
+    } catch(e) { toast(e.message,'error'); }
+  }
+
+  if(!data) return <div style={{display:'flex',alignItems:'center',justifyContent:'center',height:'100vh',flexDirection:'column',gap:16}}>
+    <div style={{width:40,height:40,border:'4px solid #BEE3F8',borderTopColor:'#2B6CB0',borderRadius:'50%',animation:'spin 1s linear infinite'}}></div>
+    <div style={{color:'#4A5568'}}>Loading inventory…</div>
+    <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
+  </div>;
+
+  const inv = data.inventory||[];
+  const zeroCount = inv.filter(i=>i.qty===0&&i.currentCost>0).length;
+  const lowCount  = inv.filter(i=>i.qty>0&&i.qty<=(data.settings?.lowStockThreshold||3)).length;
+
+  const tabs = [
+    {id:'dashboard', label:'Dashboard'},
+    {id:'inventory', label:'Inventory'},
+    {id:'sales',     label:'Sales'},
+    {id:'import',    label:'Import'},
+    {id:'settings',  label:'Settings'},
+  ];
+
+  return <div className="app">
+    <nav>
+      <div className="nav-brand">⚙ Gear Tracker</div>
+      {tabs.map(t => <div key={t.id} className={`nav-tab ${tab===t.id?'active':''}`} onClick={()=>setTab(t.id)}>
+        {t.label}
+        {t.id==='dashboard' && (zeroCount+lowCount)>0 && <span className="nav-badge">{zeroCount+lowCount}</span>}
+      </div>)}
+      <div className="nav-spacer"/>
+      {dirty && <span style={{fontSize:'.75rem',color:'rgba(255,255,255,.6)',marginRight:8}}>● Unsaved</span>}
+      <button className={`nav-save-btn ${saving?'saving':''}`} onClick={handleGithubSave} disabled={saving} title="Save to GitHub">
+        {saving ? '↻ Saving…' : '↑ Save to GitHub'}
+      </button>
+    </nav>
+    <main>
+      {tab==='dashboard' && <Dashboard data={data} settings={data.settings||{}}/>}
+      {tab==='inventory' && <InventoryTab data={data} onUpdate={handleUpdate} toast={toast}/>}
+      {tab==='sales'     && <SalesTab data={data} onUpdate={handleUpdate} toast={toast}/>}
+      {tab==='import'    && <ImportTab data={data} onUpdate={handleUpdate} toast={toast}/>}
+      {tab==='settings'  && <SettingsTab data={data} onUpdate={handleUpdate} toast={toast}/>}
+    </main>
+    <ToastContainer toasts={toasts}/>
+  </div>;
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
